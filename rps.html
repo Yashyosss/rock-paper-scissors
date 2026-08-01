@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Rock Paper Scissors</title>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board: #1f3329;
+    --board-dark: #182821;
+    --chalk: #f2efe4;
+    --chalk-dim: #b9c2ba;
+    --chalk-yellow: #eecf5b;
+    --chalk-red: #e08a7d;
+    --wood: #7a5233;
+    --wood-dark: #5c3d26;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    padding:24px 12px;
+    min-height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:transparent;
+    font-family:'Patrick Hand', cursive;
+  }
+  .wrap{ width:100%; max-width:640px; }
+  .frame{
+    background:
+      linear-gradient(90deg, rgba(0,0,0,.25), transparent 6%, transparent 94%, rgba(0,0,0,.25)),
+      repeating-linear-gradient(90deg, var(--wood) 0 3px, var(--wood-dark) 3px 6px);
+    border-radius:18px;
+    padding:14px;
+    box-shadow: 0 14px 30px rgba(0,0,0,.35), inset 0 0 0 2px rgba(0,0,0,.2);
+  }
+  .board{
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(255,255,255,.05), transparent 40%),
+      radial-gradient(ellipse at 80% 90%, rgba(255,255,255,.04), transparent 45%),
+      var(--board);
+    border-radius:10px;
+    padding:22px 20px 18px;
+    position:relative;
+    overflow:hidden;
+    box-shadow: inset 0 0 40px rgba(0,0,0,.45);
+  }
+  .board::after{
+    content:"";
+    position:absolute; inset:0;
+    background-image: radial-gradient(rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size: 3px 3px;
+    pointer-events:none;
+  }
+
+  h1{
+    font-family:'Kalam', cursive;
+    color:var(--chalk);
+    text-align:center;
+    font-size:clamp(26px,6vw,36px);
+    letter-spacing:2px;
+    margin:2px 0 0;
+    transform:rotate(-1deg);
+  }
+  .underline{
+    display:block;
+    width:210px;
+    max-width:70%;
+    height:10px;
+    margin:2px auto 8px;
+    opacity:.85;
+  }
+  .subtitle{
+    text-align:center;
+    color:var(--chalk-dim);
+    font-size:15px;
+    margin:0 0 14px;
+    letter-spacing:.5px;
+  }
+
+  .scoreboard{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:8px;
+    padding:0 6px;
+    margin-bottom:6px;
+  }
+  .score-col{ flex:1; text-align:center; }
+  .score-col .label{
+    font-family:'Kalam',cursive;
+    color:var(--chalk);
+    font-size:18px;
+    transform:rotate(-1deg);
+    display:inline-block;
+  }
+  .score-col.them .label{ transform:rotate(1deg); }
+  .tally-box{
+    height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .vs{
+    font-family:'Kalam',cursive;
+    color:var(--chalk-yellow);
+    font-size:20px;
+    padding-bottom:10px;
+    transform:rotate(-3deg);
+  }
+
+  .arena{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin:10px 0 6px;
+  }
+  .hand-slot{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:120px;
+  }
+  .hand-slot svg{
+    width:88px; height:88px;
+    filter: drop-shadow(0 0 2px rgba(242,239,228,.15));
+  }
+  .hand-slot.shake svg{ animation: shake .32s ease-in-out infinite; }
+  @keyframes shake{
+    0%,100%{ transform: translateY(0) rotate(0deg); }
+    50%{ transform: translateY(-14px) rotate(-6deg); }
+  }
+  .hand-slot.reveal-win svg{ animation: pop .5s ease; }
+  @keyframes pop{
+    0%{ transform: scale(1); }
+    40%{ transform: scale(1.22); }
+    100%{ transform: scale(1); }
+  }
+  .mid-label{
+    font-family:'Kalam',cursive;
+    color:var(--chalk-dim);
+    font-size:14px;
+    width:30px;
+    text-align:center;
+  }
+
+  .result{
+    min-height:34px;
+    text-align:center;
+    font-family:'Kalam',cursive;
+    font-size:22px;
+    color:var(--chalk-yellow);
+    margin:2px 0 12px;
+    transition: opacity .15s;
+  }
+  .result.lose{ color:var(--chalk-red); }
+  .result.tie{ color:var(--chalk-dim); }
+
+  .choices{
+    display:flex;
+    justify-content:center;
+    gap:14px;
+    margin-top:4px;
+  }
+  .choice-btn{
+    background:none;
+    border:2px solid rgba(242,239,228,.35);
+    border-radius:14px;
+    padding:10px 8px 6px;
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    transition: transform .12s, border-color .12s, background .12s;
+  }
+  .choice-btn svg{ width:40px; height:40px; }
+  .choice-btn span{
+    font-family:'Kalam',cursive;
+    color:var(--chalk);
+    font-size:14px;
+  }
+  .choice-btn:hover:not(:disabled){
+    border-color: var(--chalk-yellow);
+    background: rgba(238,207,91,.08);
+    transform: translateY(-2px);
+  }
+  .choice-btn:disabled{ opacity:.35; cursor:default; }
+
+  .footer{
+    display:flex;
+    justify-content:center;
+    margin-top:14px;
+  }
+  .reset-btn{
+    background:none;
+    border:none;
+    color:var(--chalk-dim);
+    font-family:'Patrick Hand',cursive;
+    font-size:14px;
+    text-decoration:underline;
+    cursor:pointer;
+    opacity:.8;
+  }
+  .reset-btn:hover{ color:var(--chalk); }
+
+  @media (prefers-reduced-motion: reduce){
+    .hand-slot.shake svg{ animation:none; }
+    .hand-slot.reveal-win svg{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="frame">
+    <div class="board">
+      <h1>Rock, Paper, Scissors</h1>
+      <svg class="underline" viewBox="0 0 210 10" preserveAspectRatio="none">
+        <path d="M2,6 C40,2 80,9 105,5 C130,1 170,8 208,4" fill="none" stroke="#f2efe4" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+      </svg>
+      <p class="subtitle">first to feel lucky, pick your hand</p>
+
+      <div class="scoreboard">
+        <div class="score-col you">
+          <div class="label">YOU</div>
+          <div class="tally-box" id="tally-you"></div>
+        </div>
+        <div class="vs">vs</div>
+        <div class="score-col them">
+          <div class="label">BOARD</div>
+          <div class="tally-box" id="tally-cpu"></div>
+        </div>
+      </div>
+
+      <div class="arena">
+        <div class="hand-slot" id="slot-you"></div>
+        <div class="mid-label">⚡</div>
+        <div class="hand-slot" id="slot-cpu"></div>
+      </div>
+
+      <div class="result" id="result">choose a hand to start</div>
+
+      <div class="choices" id="choices">
+        <button class="choice-btn" data-choice="rock" title="Rock"></button>
+        <button class="choice-btn" data-choice="paper" title="Paper"></button>
+        <button class="choice-btn" data-choice="scissors" title="Scissors"></button>
+      </div>
+
+      <div class="footer">
+        <button class="reset-btn" id="reset">wipe the board</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- Hand icons (chalk line-art), one per choice, stroke-only ----
+const HAND_ICONS = {
+  rock: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M28 46c-2-8 2-14 8-15 1-7 6-10 11-9 2-6 9-8 13-4 6-2 12 2 12 9 6 1 9 7 8 13 4 3 5 9 3 14l-3 16c-1 9-9 16-19 16H45c-9 0-16-6-18-15l-4-16c-1-5 1-8 5-9z"
+      stroke="#f2efe4" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M39 47v14M50 44v17M61 45v16" stroke="#f2efe4" stroke-width="2.4" stroke-linecap="round"/>
+  </svg>`,
+  paper: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M33 52V22a6 6 0 0 1 12 0v20-27a6 6 0 0 1 12 0v27-24a6 6 0 0 1 12 0v24-18a6 6 0 0 1 12 0v37c0 14-10 24-23 24h-4c-9 0-15-3-20-11l-11-18c-3-5-1-10 3-12 4-2 8-1 11 3z"
+      stroke="#f2efe4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M45 22v22M57 19v25M69 25v20" stroke="#f2efe4" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`,
+  scissors: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M50 44 30 22M50 44 74 20" stroke="#f2efe4" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="34" cy="70" r="11" stroke="#f2efe4" stroke-width="3.2"/>
+    <circle cx="66" cy="66" r="11" stroke="#f2efe4" stroke-width="3.2"/>
+    <path d="M50 44 40 62M50 44 58 58" stroke="#f2efe4" stroke-width="3.4" stroke-linecap="round"/>
+  </svg>`,
+  q: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <text x="50" y="66" font-size="52" text-anchor="middle" fill="#f2efe4" font-family="Kalam, cursive">?</text>
+  </svg>`
+};
+
+const beats = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+const choices = ['rock', 'paper', 'scissors'];
+
+let scoreYou = 0, scoreCpu = 0, busy = false;
+
+const slotYou = document.getElementById('slot-you');
+const slotCpu = document.getElementById('slot-cpu');
+const resultEl = document.getElementById('result');
+const buttons = document.querySelectorAll('.choice-btn');
+
+buttons.forEach(btn => {
+  btn.innerHTML = HAND_ICONS[btn.dataset.choice] + `<span>${btn.dataset.choice}</span>`;
+  btn.addEventListener('click', () => play(btn.dataset.choice));
+});
+
+slotYou.innerHTML = HAND_ICONS.q;
+slotCpu.innerHTML = HAND_ICONS.q;
+
+function setButtonsDisabled(state){
+  buttons.forEach(b => b.disabled = state);
+}
+
+function play(playerChoice){
+  if (busy) return;
+  busy = true;
+  setButtonsDisabled(true);
+  resultEl.textContent = '...';
+  resultEl.className = 'result';
+
+  slotYou.innerHTML = HAND_ICONS[playerChoice];
+  slotCpu.innerHTML = HAND_ICONS.q;
+  slotYou.classList.add('shake');
+  slotCpu.classList.add('shake');
+
+  setTimeout(() => {
+    const cpuChoice = choices[Math.floor(Math.random() * 3)];
+    slotYou.classList.remove('shake');
+    slotCpu.classList.remove('shake');
+    slotCpu.innerHTML = HAND_ICONS[cpuChoice];
+
+    let outcome; // 'win' | 'lose' | 'tie'
+    if (playerChoice === cpuChoice) outcome = 'tie';
+    else if (beats[playerChoice] === cpuChoice) outcome = 'win';
+    else outcome = 'lose';
+
+    if (outcome === 'win'){
+      scoreYou++;
+      slotYou.classList.add('reveal-win');
+      resultEl.textContent = `${playerChoice} beats ${cpuChoice} — you win!`;
+      resultEl.classList.add('win');
+    } else if (outcome === 'lose'){
+      scoreCpu++;
+      slotCpu.classList.add('reveal-win');
+      resultEl.textContent = `${cpuChoice} beats ${playerChoice} — board wins`;
+      resultEl.classList.add('lose');
+    } else {
+      resultEl.textContent = `both ${playerChoice} — draw, go again`;
+      resultEl.classList.add('tie');
+    }
+
+    updateTally();
+    setTimeout(() => {
+      slotYou.classList.remove('reveal-win');
+      slotCpu.classList.remove('reveal-win');
+      setButtonsDisabled(false);
+      busy = false;
+    }, 550);
+  }, 900);
+}
+
+function tallySVG(n){
+  const groups = [];
+  let remaining = n;
+  while (remaining > 0){
+    groups.push(Math.min(5, remaining));
+    remaining -= 5;
+  }
+  if (groups.length === 0) return `<svg viewBox="0 0 60 30" width="60" height="30"></svg>`;
+  const groupWidth = 26;
+  const width = groups.length * groupWidth + 6;
+  let x = 6;
+  let strokes = '';
+  groups.forEach(count => {
+    for (let i = 0; i < Math.min(count, 4); i++){
+      const sx = x + i * 5;
+      strokes += `<line x1="${sx}" y1="4" x2="${sx}" y2="26" stroke="#f2efe4" stroke-width="2.4" stroke-linecap="round"/>`;
+    }
+    if (count === 5){
+      strokes += `<line x1="${x-2}" y1="26" x2="${x+18}" y2="3" stroke="#eecf5b" stroke-width="2.6" stroke-linecap="round"/>`;
+    }
+    x += groupWidth;
+  });
+  return `<svg viewBox="0 0 ${width} 30" width="${Math.min(width,150)}" height="30">${strokes}</svg>`;
+}
+
+function updateTally(){
+  document.getElementById('tally-you').innerHTML = tallySVG(scoreYou);
+  document.getElementById('tally-cpu').innerHTML = tallySVG(scoreCpu);
+}
+
+document.getElementById('reset').addEventListener('click', () => {
+  scoreYou = 0; scoreCpu = 0;
+  updateTally();
+  slotYou.innerHTML = HAND_ICONS.q;
+  slotCpu.innerHTML = HAND_ICONS.q;
+  resultEl.textContent = 'choose a hand to start';
+  resultEl.className = 'result';
+});
+
+updateTally();
+</script>
+</body>
+</html>
